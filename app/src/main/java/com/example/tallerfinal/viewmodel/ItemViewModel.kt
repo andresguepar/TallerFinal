@@ -1,23 +1,31 @@
 package com.example.tallerfinal.viewmodel
 
-import androidx.lifecycle.ViewModel
+import android.app.Application
+import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.StateFlow
+import com.example.tallerfinal.data.ItemRepository
+import com.example.tallerfinal.data.ItemRepositoryImpl
+import com.example.tallerfinal.data.local.AppDatabase
+import com.example.tallerfinal.data.local.ItemEntity
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class ItemViewModel : ViewModel() {
-    private val _items = MutableStateFlow<List<String>>(emptyList())
-    val items: StateFlow<List<String>> = _items
+class ItemViewModel(app: Application) : AndroidViewModel(app) {
+    private val repository: ItemRepository by lazy {
+        val db = AppDatabase.getInstance(app)
+        ItemRepositoryImpl(db.itemDao())
+    }
 
-    private val _count = MutableStateFlow(0)
-    val count: StateFlow<Int> = _count
+    val items = repository
+        .getItems()
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    init {
-        // Initialize with some dummy data for demonstration
-        viewModelScope.launch {
-            _items.value = listOf("Task 1", "Task 2", "Task 3")
-            _count.value = _items.value.size
-        }
+    fun addItem(title: String) = viewModelScope.launch {
+        repository.add(title)
+    }
+
+    fun deleteItem(item: ItemEntity) = viewModelScope.launch {
+        repository.remove(item)
     }
 }

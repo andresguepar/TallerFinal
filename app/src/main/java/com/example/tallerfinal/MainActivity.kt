@@ -10,7 +10,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.tallerfinal.ui.ItemListScreen
 import com.example.tallerfinal.ui.theme.TallerFInalTheme
 import com.example.tallerfinal.viewmodel.ItemViewModel
@@ -19,11 +21,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val factory = viewModelFactory {
+            initializer { ItemViewModel(application) }
+        }
+        val vm = ViewModelProvider(this, factory)[ItemViewModel::class.java]
+
         setContent {
             TallerFInalTheme {
                 Scaffold(modifier = Modifier.fillMaxSize()) { innerPadding ->
                     ItemListScreen(
-                        modifier = Modifier.padding(innerPadding)
+                        modifier = Modifier.padding(innerPadding),
+                        viewModel = vm
                     )
                 }
             }
@@ -35,6 +44,6 @@ class MainActivity : ComponentActivity() {
 @Composable
 fun ItemListScreenPreview() {
     TallerFInalTheme {
-        ItemListScreen()
+        // Preview without DB connection
     }
 }
