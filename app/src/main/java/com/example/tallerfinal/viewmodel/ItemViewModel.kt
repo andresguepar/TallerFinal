@@ -6,26 +6,31 @@ import androidx.lifecycle.viewModelScope
 import com.example.tallerfinal.data.ItemRepository
 import com.example.tallerfinal.data.ItemRepositoryImpl
 import com.example.tallerfinal.data.local.AppDatabase
-import com.example.tallerfinal.data.local.ItemEntity
+import com.example.tallerfinal.model.Item
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
-class ItemViewModel(app: Application) : AndroidViewModel(app) {
-    private val repository: ItemRepository by lazy {
-        val db = AppDatabase.getInstance(app)
-        ItemRepositoryImpl(db.itemDao())
-    }
+import com.example.tallerfinal.viewmodel.ItemsViewModel
 
-    val items = repository
+class ItemViewModel(app: Application, private val repository: ItemRepository =
+    ItemRepositoryImpl(AppDatabase.getInstance(app).itemDao())
+) : AndroidViewModel(app), ItemsViewModel {
+
+    override val items = repository
         .getItems()
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    fun addItem(title: String) = viewModelScope.launch {
-        repository.add(title)
+    override fun addItem(title: String) {
+        viewModelScope.launch { repository.add(title) }
     }
 
-    fun deleteItem(item: ItemEntity) = viewModelScope.launch {
-        repository.remove(item)
+    override fun deleteItem(item: Item) {
+        viewModelScope.launch { repository.remove(item) }
+    }
+
+    companion object {
+        // Pure function suitable for local JUnit testing
+        fun isValidTitle(title: String): Boolean = title.isNotBlank()
     }
 }
